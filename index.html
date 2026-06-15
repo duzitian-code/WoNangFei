@@ -1,0 +1,1691 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>窝囊费 - 实时秒薪计算器</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid #e0e0e0;
+            background: white;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 14px;
+            border-bottom: 3px solid transparent;
+            color: #999;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            font-weight: 600;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 20px;
+            animation: fadeIn 0.3s;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .onboarding {
+            text-align: center;
+        }
+
+        .onboarding input {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin: 15px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .onboarding button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        .onboarding button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .dashboard {
+            text-align: center;
+        }
+
+        .big-number {
+            font-size: 48px;
+            font-weight: bold;
+            color: #667eea;
+            margin: 20px 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            margin: 10px 0;
+        }
+
+        .status-idle { background: #f0f0f0; color: #999; }
+        .status-normal { background: #d4edda; color: #155724; }
+        .status-paid { background: #d1ecf1; color: #0c5460; }
+        .status-unpaid { background: #f8d7da; color: #721c24; }
+
+        .warning {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 12px;
+            margin: 15px 0;
+            border-radius: 4px;
+            color: #856404;
+            font-size: 14px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        button.primary {
+            padding: 12px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button.primary:hover {
+            background: #5568d3;
+        }
+
+        button.primary:active {
+            transform: scale(0.98);
+        }
+
+        button.secondary {
+            padding: 12px 20px;
+            background: #f0f0f0;
+            color: #333;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button.secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .form-group {
+            margin: 15px 0;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        input[type="number"], input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #999;
+            text-transform: uppercase;
+            margin-top: 25px;
+            margin-bottom: 10px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 250px;
+            margin: 20px 0;
+        }
+
+        .report-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 18px;
+            text-align: left;
+        }
+
+        .report-controls select,
+        .report-controls input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .report-summary {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 15px 0 20px;
+        }
+
+        .summary-card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .summary-label {
+            font-size: 12px;
+            color: #777;
+            margin-bottom: 6px;
+        }
+
+        .summary-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #333;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .summary-value.actual {
+            color: #667eea;
+        }
+
+        .recap-box {
+            background: #fff7e6;
+            border-left: 4px solid #f0ad4e;
+            border-radius: 6px;
+            color: #5f4100;
+            font-size: 14px;
+            line-height: 1.6;
+            padding: 12px;
+            margin: 15px 0 20px;
+            text-align: left;
+        }
+
+        .heatmap-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            margin-top: 12px;
+        }
+
+        .heatmap-day {
+            min-height: 44px;
+            border-radius: 6px;
+            padding: 6px 4px;
+            font-size: 11px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            color: #333;
+            background: #f1f3f5;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .heatmap-day.empty { background: #f8f9fa; color: #bbb; }
+        .heatmap-day.normal { background: #d8f3dc; }
+        .heatmap-day.paid { background: #dbeafe; }
+        .heatmap-day.unpaid { background: #ffe5e5; }
+        .heatmap-day.severe { background: #f8b4b4; }
+
+        .heatmap-date {
+            font-weight: 700;
+        }
+
+        .heatmap-money {
+            color: #666;
+            word-break: keep-all;
+        }
+
+        @media (max-width: 520px) {
+            .report-summary {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .export-btn {
+            width: 100%;
+            padding: 12px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        .export-btn:hover {
+            background: #218838;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 12px;
+        }
+
+        .holiday-status {
+            background: #e7f3ff;
+            border-left: 4px solid #667eea;
+            padding: 12px;
+            margin: 15px 0;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #004085;
+        }
+
+        .overtime-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .overtime-modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .toggle-group {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .toggle-btn {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #ddd;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .toggle-btn.active {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .modal-buttons .confirm {
+            background: #667eea;
+            color: white;
+        }
+
+        .modal-buttons .cancel {
+            background: #f0f0f0;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>窝囊费</header>
+
+        <div id="onboardingScreen" style="display: none; padding: 20px;">
+            <div class="onboarding">
+                <h2 style="margin-bottom: 20px; color: #333;">基础信息设置</h2>
+                <div class="form-group">
+                    <label>月薪（元）</label>
+                    <input type="number" id="salaryInput" placeholder="输入月薪" min="0" step="100">
+                </div>
+                <div class="form-group">
+                    <label>每天工作时长（小时）</label>
+                    <input type="number" id="dailyHoursInput" placeholder="输入每天工作时长" min="0.5" step="0.5" value="8">
+                </div>
+                <button onclick="app.initProfile()">开始使用</button>
+            </div>
+        </div>
+
+        <div id="mainScreen" style="display: none;">
+            <div class="tabs">
+                <button class="tab-btn active" onclick="app.switchTab('dashboard')">实时</button>
+                <button class="tab-btn" onclick="app.switchTab('report')">统计</button>
+                <button class="tab-btn" onclick="app.switchTab('settings')">设置</button>
+            </div>
+
+            <!-- Dashboard Tab -->
+            <div id="dashboard" class="tab-content active">
+                <div class="dashboard">
+                    <div style="margin-top: 20px;">
+                        <div id="workdayInfo" style="font-size: 14px; color: #999; margin-bottom: 10px;">工作日 · 本月应工作日: 22天</div>
+                        <div class="status-badge" id="statusBadge">休息中</div>
+                        <div style="display: flex; justify-content: center; align-items: baseline; gap: 5px;">
+                            <div class="big-number" id="currentPerSecond">¥0.0000</div>
+                            <div id="perSecondUnit" style="font-size: 14px; color: #999;">/ 秒</div>
+                        </div>
+                        <div style="font-size: 12px; color: #999; margin-top: 5px;" id="statusInfo"></div>
+                    </div>
+
+                    <div id="warningBox" class="warning" style="display: none;"></div>
+
+                    <div class="stats-grid" style="margin-top: 30px;">
+                        <div class="stat-card">
+                            <div class="stat-label">今日累计</div>
+                            <div class="stat-value" id="todayEarnings">¥0.00</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">应得未得</div>
+                            <div class="stat-value" id="todayLostIncome">¥0.00</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">正常工作</div>
+                            <div class="stat-value" id="normalDuration">00:00:00</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">无偿加班</div>
+                            <div class="stat-value" id="unpaidDuration">00:00:00</div>
+                        </div>
+                    </div>
+
+                    <div class="action-buttons">
+                        <button class="primary" id="workToggleBtn" onclick="app.toggleWork()">开始工作</button>
+                        <button class="secondary" id="overtimeBtn" onclick="app.showOvertimeModal()" disabled>临时加班</button>
+                    </div>
+                    <button class="secondary" style="width: 100%;" id="clearOvertimeBtn" onclick="app.clearOvertime()" style="display: none;">清除临时加班</button>
+                </div>
+            </div>
+
+            <!-- Report Tab -->
+            <div id="report" class="tab-content">
+                <div class="section-title" id="reportTitle">统计区间</div>
+                <div class="report-controls">
+                    <div>
+                        <label id="reportPeriodTypeLabel">周期</label>
+                        <select id="reportPeriodType" onchange="app.handleReportPeriodTypeChange()">
+                            <option value="week">按周</option>
+                            <option value="month">按月</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label id="reportPeriodValueLabel">选择周</label>
+                        <input type="week" id="reportWeekInput" onchange="app.renderCharts()">
+                        <input type="month" id="reportMonthInput" onchange="app.renderCharts()" style="display: none;">
+                    </div>
+                </div>
+
+                <div class="report-summary">
+                    <div class="summary-card">
+                        <div class="summary-label" id="summaryIncomeLabel">实际薪水</div>
+                        <div class="summary-value" id="summaryIncome">¥0.00</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-label" id="summaryLostLabel">应得未得</div>
+                        <div class="summary-value" id="summaryLost">¥0.00</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-label" id="summaryActualLabel">实际劳动薪水</div>
+                        <div class="summary-value actual" id="summaryActual">¥0.00</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-label" id="summaryContractHourlyLabel">合同隐含时薪</div>
+                        <div class="summary-value" id="summaryContractHourly">¥0.00</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-label" id="summaryActualHourlyLabel">实际时薪</div>
+                        <div class="summary-value actual" id="summaryActualHourly">¥0.00</div>
+                    </div>
+                </div>
+
+                <div class="section-title" id="reportRecapTitle">区间复盘</div>
+                <div class="recap-box" id="reportRecap">暂无数据，先开始记录一段工作吧。</div>
+
+                <div class="section-title" id="reportChartTitle">收入趋势</div>
+                <div class="chart-container">
+                    <canvas id="reportChart"></canvas>
+                </div>
+
+                <div class="section-title" id="reportHeatmapTitle">劳动热力图</div>
+                <div class="heatmap-grid" id="reportHeatmap"></div>
+
+                <button class="export-btn" onclick="app.exportCSV()">导出 CSV</button>
+            </div>
+
+            <!-- Settings Tab -->
+            <div id="settings" class="tab-content">
+                <div class="section-title">薪资与工时</div>
+                <div class="form-group">
+                    <label>月薪</label>
+                    <input type="number" id="settingsSalary" min="0" step="100">
+                </div>
+                <div class="form-group">
+                    <label>每日标准工时</label>
+                    <input type="number" id="settingsDailyHours" min="0.5" step="0.5">
+                </div>
+
+                <div class="section-title">默认加班倍率</div>
+                <div class="form-group">
+                    <label>工作日</label>
+                    <input type="number" id="settingsWeekday" min="1" step="0.1" value="1.5">
+                </div>
+                <div class="form-group">
+                    <label>周末</label>
+                    <input type="number" id="settingsWeekend" min="1" step="0.1" value="2">
+                </div>
+                <div class="form-group">
+                    <label>法定节假日</label>
+                    <input type="number" id="settingsHoliday" min="1" step="0.1" value="3">
+                </div>
+
+                <div class="section-title">系统设置</div>
+                <div class="form-group">
+                    <label>语言</label>
+                    <select id="languageSelect" onchange="app.changeLanguage(this.value)" style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px;">
+                        <option value="zh">中文 (Chinese)</option>
+                        <option value="en">English</option>
+                    </select>
+                    <div id="languageMessage" class="success-message" style="display: none;">已切换语言</div>
+                </div>
+
+                <button class="primary" style="width: 100%; margin-top: 20px;" onclick="app.saveSettings()">保存设置</button>
+                <div id="settingsMessage" class="success-message" style="display: none; margin-top: 10px;">已保存</div>
+
+                <div class="section-title">节假日数据</div>
+                <div class="holiday-status" id="holidayStatus">系统会自动按年份从网络拉取节假日，网络失败时使用周末规则。</div>
+                <button class="secondary" style="width: 100%; margin-top: 15px;" onclick="app.refreshHolidays()">刷新本年节假日数据</button>
+                <div id="holidayMessage" style="display: none; margin-top: 10px; font-size: 12px; color: #28a745;">节假日数据已刷新</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overtime Modal -->
+    <div id="overtimeModal" class="overtime-modal">
+        <div class="modal-content">
+            <div class="modal-title">临时加班</div>
+            <div style="font-size: 14px; color: #999; margin-bottom: 15px;">有加班费？</div>
+            <div class="toggle-group">
+                <button class="toggle-btn active" data-paid="true" onclick="app.setOvertimePaid(true)">有</button>
+                <button class="toggle-btn" data-paid="false" onclick="app.setOvertimePaid(false)">无</button>
+            </div>
+
+            <div id="multiplierGroup" style="display: block; margin: 15px 0;">
+                <label>加班倍率</label>
+                <input type="number" id="overtimeMultiplier" min="1" step="0.1" value="1.5">
+                <div style="font-size: 12px; color: #999; margin-top: 5px;" id="suggestedMultiplier"></div>
+            </div>
+
+            <div class="modal-buttons">
+                <button class="confirm" onclick="app.confirmOvertime()">确认</button>
+                <button class="cancel" onclick="app.closeOvertimeModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const i18n = {
+            currentLanguage: 'zh',
+            translations: {
+                zh: {
+                    title: '窝囊费',
+                    subtitle: '实时秒薪计算器',
+                    tabs: { realtime: '实时', stats: '统计', settings: '设置' },
+                    onboarding: { title: '基础信息设置', salary: '月薪（元）', dailyHours: '每天工作时长（小时）', start: '开始使用' },
+                    dashboard: {
+                        workday: '工作日', monthWorkdays: '本月应工作日', days: '天',
+                        idle: '休息中', normal: '正常工作', paidOT: '临时有偿加班', unpaidOT: '无偿加班',
+                        perSecond: '/ 秒', today: '今日累计', lostIncome: '应得未得', normalWork: '正常工作',
+                        unpaidWork: '无偿加班', noSalary: '正在为爱发电：这段工时老板还没买单',
+                        startWork: '开始工作', endWork: '结束工作', tempOT: '临时加班', clearOT: '清除临时加班'
+                    },
+                    stats: {
+                        title: '统计区间', period: '周期', weekMode: '按周', monthMode: '按月', selectWeek: '选择周', selectMonth: '选择月',
+                        chartTitle: '收入趋势', week: '周收入趋势', month: '月收入趋势',
+                        income: '实际薪水', lostIncome: '应得未得', actualLabor: '实际劳动薪水',
+                        contractHourly: '合同隐含时薪', actualHourly: '实际时薪', recapTitle: '区间复盘', heatmapTitle: '劳动热力图',
+                        noData: '暂无数据，先开始记录一段工作吧。', export: '导出 CSV'
+                    },
+                    settings: {
+                        title: '薪资与工时', salary: '月薪', dailyHours: '每日标准工时',
+                        otRates: '默认加班倍率', weekday: '工作日', weekend: '周末', legalHoliday: '法定节假日',
+                        system: '系统设置',
+                        save: '保存设置', saved: '已保存',
+                        languageChanged: '语言已切换',
+                        holidayData: '节假日数据', holidayInfo: '系统会自动按年份从网络拉取节假日，网络失败时使用周末规则。',
+                        refreshHoliday: '刷新本年节假日数据', refreshed: '节假日数据已刷新',
+                        language: '语言', currency: '货币单位'
+                    },
+                    modal: { overtime: '临时加班', hasPay: '有加班费？', yes: '有', no: '无', rate: '加班倍率', suggested: '建议倍率:', confirm: '确认', cancel: '取消' },
+                    dayTypes: { standard: '工作日', makeup: '调休上班日', holiday: '法定节假日', weekend: '周末' },
+                    error: { invalidInput: '请输入有效的月薪和工作时长', invalidSettings: '请检查薪资、工时和加班倍率是否有效' }
+                },
+                en: {
+                    title: 'WoNangFei',
+                    subtitle: 'Real-time Per-Second Salary Calculator',
+                    tabs: { realtime: 'Real-time', stats: 'Stats', settings: 'Settings' },
+                    onboarding: { title: 'Basic Setup', salary: 'Monthly Salary (CNY)', dailyHours: 'Daily Work Hours', start: 'Start Using' },
+                    dashboard: {
+                        workday: 'Workday', monthWorkdays: 'Monthly Workdays', days: ' days',
+                        idle: 'Idle', normal: 'Working', paidOT: 'Paid OT', unpaidOT: 'Unpaid OT',
+                        perSecond: '/ sec', today: 'Today', lostIncome: 'Lost Income', normalWork: 'Normal Work',
+                        unpaidWork: 'Unpaid Work', noSalary: 'Running on unpaid vibes: this time is not on the payroll',
+                        startWork: 'Start Work', endWork: 'Stop Work', tempOT: 'Temp OT', clearOT: 'Clear OT'
+                    },
+                    stats: {
+                        title: 'Report Range', period: 'Period', weekMode: 'Week', monthMode: 'Month', selectWeek: 'Select Week', selectMonth: 'Select Month',
+                        chartTitle: 'Income Trend', week: 'Weekly Income Trend', month: 'Monthly Income Trend',
+                        income: 'Actual Salary', lostIncome: 'Lost Income', actualLabor: 'Labor Salary',
+                        contractHourly: 'Contract Hourly', actualHourly: 'Real Hourly', recapTitle: 'Range Recap', heatmapTitle: 'Work Heatmap',
+                        noData: 'No data yet. Start tracking a work session first.', export: 'Export CSV'
+                    },
+                    settings: {
+                        title: 'Salary & Hours', salary: 'Monthly Salary', dailyHours: 'Daily Work Hours',
+                        otRates: 'Default OT Multipliers', weekday: 'Weekday', weekend: 'Weekend', legalHoliday: 'Legal Holiday',
+                        system: 'System Settings',
+                        save: 'Save Settings', saved: 'Saved',
+                        languageChanged: 'Language changed',
+                        holidayData: 'Holiday Data', holidayInfo: 'System automatically fetches holidays by year, uses weekend rules on failure.',
+                        refreshHoliday: 'Refresh This Year Holidays', refreshed: 'Holiday data refreshed',
+                        language: 'Language', currency: 'Currency'
+                    },
+                    modal: { overtime: 'Temporary Overtime', hasPay: 'Paid OT?', yes: 'Yes', no: 'No', rate: 'OT Rate', suggested: 'Suggested:', confirm: 'Confirm', cancel: 'Cancel' },
+                    dayTypes: { standard: 'Workday', makeup: 'Makeup Workday', holiday: 'Legal Holiday', weekend: 'Weekend' },
+                    error: { invalidInput: 'Please enter valid salary and work hours', invalidSettings: 'Please check salary, hours, and overtime multipliers' }
+                }
+            },
+            t(key) {
+                const keys = key.split('.');
+                let value = this.translations[this.currentLanguage];
+                for (const k of keys) {
+                    value = value?.[k];
+                }
+                return value || key;
+            },
+            setLanguage(lang) {
+                if (this.translations[lang]) {
+                    this.currentLanguage = lang;
+                    localStorage.setItem('wonangfei_language', lang);
+                    return true;
+                }
+                return false;
+            },
+            loadLanguage() {
+                const saved = localStorage.getItem('wonangfei_language');
+                if (saved && this.translations[saved]) {
+                    this.currentLanguage = saved;
+                } else {
+                    const browserLang = navigator.language.startsWith('zh') ? 'zh' : 'en';
+                    this.currentLanguage = browserLang;
+                }
+            }
+        };
+
+        const app = {
+            profile: null,
+            isWorking: false,
+            overtimeMode: null,
+            currentPerSecond: 0,
+            todayEarnings: 0,
+            todayLostIncome: 0,
+            todayNormalSeconds: 0,
+            todayPaidOvertimeSeconds: 0,
+            todayUnpaidOvertimeSeconds: 0,
+            workedSecondsToday: 0,
+            summaries: {},
+            holidays: {},
+            timerInterval: null,
+            currentDayKey: null,
+            lastStatus: 'idle',
+
+            init() {
+                i18n.loadLanguage();
+                this.currentDayKey = this.getDayKey(new Date());
+                this.loadProfile();
+                this.loadSummaries();
+                this.loadHolidays();
+                if (this.profile) {
+                    this.showMainScreen();
+                    this.startTimer();
+                    this.warmupHolidays();
+                } else {
+                    this.showOnboarding();
+                }
+                this.updatePageTitle();
+                this.updateUILabels();
+                this.updateAllUI();
+            },
+
+            getDayKey(date) {
+                const y = date.getFullYear();
+                const m = String(date.getMonth() + 1).padStart(2, '0');
+                const d = String(date.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            },
+
+            initProfile() {
+                const salary = parseFloat(document.getElementById('salaryInput').value);
+                const dailyHours = parseFloat(document.getElementById('dailyHoursInput').value);
+                if (salary <= 0 || dailyHours <= 0) {
+                    alert(i18n.t('error.invalidInput'));
+                    return;
+                }
+                this.profile = {
+                    monthlySalary: salary,
+                    dailyWorkHours: dailyHours,
+                    weekdayOvertimeMultiplier: 1.5,
+                    weekendOvertimeMultiplier: 2.0,
+                    holidayOvertimeMultiplier: 3.0
+                };
+                this.persistProfile();
+                this.showMainScreen();
+                this.startTimer();
+                this.warmupHolidays();
+            },
+
+            showOnboarding() {
+                document.getElementById('onboardingScreen').style.display = 'block';
+                document.getElementById('mainScreen').style.display = 'none';
+            },
+
+            showMainScreen() {
+                document.getElementById('onboardingScreen').style.display = 'none';
+                document.getElementById('mainScreen').style.display = 'block';
+                this.updateSettingsUI();
+            },
+
+            toggleWork() {
+                this.isWorking = !this.isWorking;
+                if (!this.isWorking) {
+                    this.overtimeMode = null;
+                }
+                this.updateAllUI();
+            },
+
+            showOvertimeModal() {
+                document.getElementById('overtimeModal').classList.add('active');
+                const suggested = this.getSuggestedMultiplier();
+                document.getElementById('overtimeMultiplier').value = suggested.toFixed(1);
+                document.getElementById('suggestedMultiplier').textContent = `${i18n.t('modal.suggested')} ${suggested.toFixed(1)}`;
+            },
+
+            closeOvertimeModal() {
+                document.getElementById('overtimeModal').classList.remove('active');
+            },
+
+            setOvertimePaid(isPaid) {
+                document.querySelectorAll('.toggle-btn').forEach(btn => {
+                    btn.classList.toggle('active', (btn.dataset.paid === 'true') === isPaid);
+                });
+                document.getElementById('multiplierGroup').style.display = isPaid ? 'block' : 'none';
+            },
+
+            confirmOvertime() {
+                const isPaid = document.querySelector('.toggle-btn.active').dataset.paid === 'true';
+                if (isPaid) {
+                    const multiplier = parseFloat(document.getElementById('overtimeMultiplier').value);
+                    this.overtimeMode = { type: 'paid', multiplier };
+                } else {
+                    this.overtimeMode = { type: 'unpaid' };
+                }
+                this.closeOvertimeModal();
+                this.updateAllUI();
+            },
+
+            clearOvertime() {
+                this.overtimeMode = null;
+                this.updateAllUI();
+            },
+
+            getSuggestedMultiplier() {
+                if (!this.profile) return 1.5;
+                const dayType = this.getDayType(new Date());
+                switch (dayType) {
+                    case 'standardWorkday':
+                    case 'makeupWorkday':
+                        return this.profile.weekdayOvertimeMultiplier;
+                    case 'weekend':
+                        return this.profile.weekendOvertimeMultiplier;
+                    case 'legalHoliday':
+                        return this.profile.holidayOvertimeMultiplier;
+                    default:
+                        return 1.5;
+                }
+            },
+
+            getDayType(date) {
+                const key = this.getDayKey(date);
+                const year = date.getFullYear();
+                const yearData = this.holidays[year] || {};
+                if (yearData.legalHolidayDates && yearData.legalHolidayDates.includes(key)) {
+                    return 'legalHoliday';
+                }
+                if (yearData.makeupWorkdayDates && yearData.makeupWorkdayDates.includes(key)) {
+                    return 'makeupWorkday';
+                }
+                const weekday = date.getDay();
+                if (weekday === 0 || weekday === 6) {
+                    return 'weekend';
+                }
+                return 'standardWorkday';
+            },
+
+            getDayTypeTitle(dayType) {
+                const titles = {
+                    standardWorkday: i18n.t('dayTypes.standard'),
+                    makeupWorkday: i18n.t('dayTypes.makeup'),
+                    legalHoliday: i18n.t('dayTypes.holiday'),
+                    weekend: i18n.t('dayTypes.weekend')
+                };
+                return titles[dayType] || i18n.t('dayTypes.standard');
+            },
+
+            getMonthlyWorkdayCount() {
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = now.getMonth() + 1;
+                let count = 0;
+                const lastDay = new Date(year, month, 0).getDate();
+                for (let day = 1; day <= lastDay; day++) {
+                    const date = new Date(year, month - 1, day);
+                    const dayType = this.getDayType(date);
+                    if (dayType === 'standardWorkday' || dayType === 'makeupWorkday') {
+                        count++;
+                    }
+                }
+                return count;
+            },
+
+            startTimer() {
+                if (this.timerInterval) clearInterval(this.timerInterval);
+                this.timerInterval = setInterval(() => this.tick(), 1000);
+            },
+
+            tick() {
+                const now = new Date();
+                const dayKey = this.getDayKey(now);
+                if (dayKey !== this.currentDayKey) {
+                    this.rollover(dayKey);
+                }
+
+                if (!this.isWorking) {
+                    this.currentPerSecond = 0;
+                    this.updateAllUI();
+                    return;
+                }
+
+                const delta = this.computePerSecondDelta();
+                this.currentPerSecond = delta;
+                this.todayEarnings += delta;
+                this.workedSecondsToday++;
+
+                if (this.overtimeMode?.type === 'paid') {
+                    this.todayPaidOvertimeSeconds++;
+                } else if (this.overtimeMode?.type === 'unpaid') {
+                    this.todayUnpaidOvertimeSeconds++;
+                } else {
+                    const dayType = this.getDayType(now);
+                    const maxNormalSeconds = this.profile.dailyWorkHours * 3600;
+                    if ((dayType === 'standardWorkday' || dayType === 'makeupWorkday') && this.workedSecondsToday < maxNormalSeconds) {
+                        this.todayNormalSeconds++;
+                    } else {
+                        this.todayUnpaidOvertimeSeconds++;
+                    }
+                }
+
+                if (delta < 0) {
+                    this.todayLostIncome += Math.abs(delta);
+                }
+
+                this.persistCurrentSummary();
+                this.updateAllUI();
+            },
+
+            computePerSecondDelta() {
+                if (!this.profile) return 0;
+                const monthlyDays = Math.max(this.getMonthlyWorkdayCount(), 1);
+                const hourly = this.profile.monthlySalary / (monthlyDays * this.profile.dailyWorkHours);
+                const basePerSecond = hourly / 3600;
+
+                if (this.overtimeMode?.type === 'paid') {
+                    return basePerSecond * this.overtimeMode.multiplier;
+                } else if (this.overtimeMode?.type === 'unpaid') {
+                    return -basePerSecond;
+                } else {
+                    const dayType = this.getDayType(new Date());
+                    const maxNormalSeconds = this.profile.dailyWorkHours * 3600;
+                    if ((dayType === 'standardWorkday' || dayType === 'makeupWorkday') && this.workedSecondsToday < maxNormalSeconds) {
+                        return basePerSecond;
+                    } else {
+                        return -basePerSecond;
+                    }
+                }
+            },
+
+            rollover(newDayKey) {
+                this.persistCurrentSummary();
+                this.currentDayKey = newDayKey;
+                this.workedSecondsToday = 0;
+                this.todayEarnings = 0;
+                this.todayLostIncome = 0;
+                this.todayNormalSeconds = 0;
+                this.todayPaidOvertimeSeconds = 0;
+                this.todayUnpaidOvertimeSeconds = 0;
+                this.overtimeMode = null;
+                this.isWorking = false;
+            },
+
+            updateAllUI() {
+                document.getElementById('currentPerSecond').textContent = this.formatCurrency(this.currentPerSecond);
+                document.getElementById('todayEarnings').textContent = this.formatCurrency(this.todayEarnings);
+                document.getElementById('todayLostIncome').textContent = this.formatCurrency(this.todayLostIncome);
+                document.getElementById('normalDuration').textContent = this.formatDuration(this.todayNormalSeconds);
+                document.getElementById('unpaidDuration').textContent = this.formatDuration(this.todayUnpaidOvertimeSeconds);
+
+                const dayType = this.getDayType(new Date());
+                const monthlyWorkdays = this.getMonthlyWorkdayCount();
+                document.getElementById('workdayInfo').textContent = `${this.getDayTypeTitle(dayType)} · ${i18n.t('dashboard.monthWorkdays')}: ${monthlyWorkdays}${i18n.t('dashboard.days')}`;
+                document.getElementById('perSecondUnit').textContent = i18n.t('dashboard.perSecond');
+
+                let status = i18n.t('dashboard.idle');
+                let statusClass = 'status-idle';
+                let warningText = '';
+
+                if (this.isWorking) {
+                    if (this.overtimeMode?.type === 'paid') {
+                        status = i18n.t('dashboard.paidOT');
+                        statusClass = 'status-paid';
+                    } else if (this.overtimeMode?.type === 'unpaid') {
+                        status = i18n.t('dashboard.unpaidOT');
+                        statusClass = 'status-unpaid';
+                        warningText = i18n.t('dashboard.noSalary');
+                    } else {
+                        const maxNormalSeconds = this.profile.dailyWorkHours * 3600;
+                        if ((dayType === 'standardWorkday' || dayType === 'makeupWorkday') && this.workedSecondsToday < maxNormalSeconds) {
+                            status = i18n.t('dashboard.normal');
+                            statusClass = 'status-normal';
+                        } else {
+                            status = i18n.t('dashboard.unpaidOT');
+                            statusClass = 'status-unpaid';
+                            warningText = i18n.t('dashboard.noSalary');
+                        }
+                    }
+                }
+
+                const badgeEl = document.getElementById('statusBadge');
+                badgeEl.textContent = status;
+                badgeEl.className = 'status-badge ' + statusClass;
+
+                const warningBox = document.getElementById('warningBox');
+                if (warningText) {
+                    warningBox.textContent = warningText;
+                    warningBox.style.display = 'block';
+                } else {
+                    warningBox.style.display = 'none';
+                }
+
+                const workBtn = document.getElementById('workToggleBtn');
+                workBtn.textContent = this.isWorking ? i18n.t('dashboard.endWork') : i18n.t('dashboard.startWork');
+                workBtn.style.background = this.isWorking ? '#dc3545' : '#667eea';
+
+                const overtimeBtn = document.getElementById('overtimeBtn');
+                overtimeBtn.disabled = !this.isWorking;
+
+                const clearBtn = document.getElementById('clearOvertimeBtn');
+                clearBtn.style.display = (this.isWorking && this.overtimeMode) ? 'block' : 'none';
+            },
+
+            formatDuration(seconds) {
+                const h = Math.floor(seconds / 3600);
+                const m = Math.floor((seconds % 3600) / 60);
+                const s = seconds % 60;
+                return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            },
+
+            formatCurrency(value) {
+                return `${value < 0 ? '-¥' : '¥'}${Math.abs(value).toFixed(2)}`;
+            },
+
+            switchTab(tabName) {
+                document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.getElementById(tabName).classList.add('active');
+                event.target.classList.add('active');
+
+                if (tabName === 'report') {
+                    setTimeout(() => {
+                        this.renderCharts();
+                    }, 100);
+                }
+            },
+
+            getDefaultWeekValue(date = new Date()) {
+                const target = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+                const dayNumber = target.getUTCDay() || 7;
+                target.setUTCDate(target.getUTCDate() + 4 - dayNumber);
+                const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
+                const weekNumber = Math.ceil((((target - yearStart) / 86400000) + 1) / 7);
+                return `${target.getUTCFullYear()}-W${String(weekNumber).padStart(2, '0')}`;
+            },
+
+            getDefaultMonthValue(date = new Date()) {
+                return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+            },
+
+            getWeekStartFromInput(value) {
+                const [yearText, weekText] = value.split('-W');
+                const year = Number(yearText);
+                const week = Number(weekText);
+                const simple = new Date(year, 0, 1 + (week - 1) * 7);
+                const dayOfWeek = simple.getDay();
+                const isoWeekStart = new Date(simple);
+                if (dayOfWeek <= 4) {
+                    isoWeekStart.setDate(simple.getDate() - simple.getDay() + 1);
+                } else {
+                    isoWeekStart.setDate(simple.getDate() + 8 - simple.getDay());
+                }
+                isoWeekStart.setHours(0, 0, 0, 0);
+                return isoWeekStart;
+            },
+
+            getReportRange() {
+                const periodType = document.getElementById('reportPeriodType')?.value || 'week';
+                if (periodType === 'month') {
+                    const monthInput = document.getElementById('reportMonthInput');
+                    if (monthInput && !monthInput.value) {
+                        monthInput.value = this.getDefaultMonthValue();
+                    }
+                    const [year, month] = (monthInput?.value || this.getDefaultMonthValue()).split('-').map(Number);
+                    const start = new Date(year, month - 1, 1);
+                    const end = new Date(year, month, 0);
+                    return { periodType, start, end };
+                }
+
+                const weekInput = document.getElementById('reportWeekInput');
+                if (weekInput && !weekInput.value) {
+                    weekInput.value = this.getDefaultWeekValue();
+                }
+                const start = this.getWeekStartFromInput(weekInput?.value || this.getDefaultWeekValue());
+                const end = new Date(start);
+                end.setDate(start.getDate() + 6);
+                return { periodType, start, end };
+            },
+
+            getReportData() {
+                const { periodType, start, end } = this.getReportRange();
+                const labels = [];
+                const earnings = [];
+                const lostIncomes = [];
+                const actualLabor = [];
+                const entries = [];
+                let totalEarnings = 0;
+                let totalLostIncome = 0;
+                let totalWorkedSeconds = 0;
+                let totalUnpaidSeconds = 0;
+
+                const cursor = new Date(start);
+                while (cursor <= end) {
+                    const key = this.getDayKey(cursor);
+                    const summary = this.summaries[key] || {};
+                    const earning = summary.earnings || 0;
+                    const lostIncome = summary.lostIncome || 0;
+                    const actual = earning - lostIncome;
+                    const workedSeconds = (summary.normalSeconds || 0) + (summary.paidOvertimeSeconds || 0) + (summary.unpaidOvertimeSeconds || 0);
+                    const unpaidSeconds = summary.unpaidOvertimeSeconds || 0;
+
+                    labels.push(`${cursor.getMonth() + 1}/${cursor.getDate()}`);
+                    earnings.push(Number(earning.toFixed(2)));
+                    lostIncomes.push(Number(lostIncome.toFixed(2)));
+                    actualLabor.push(Number(actual.toFixed(2)));
+                    entries.push({
+                        date: new Date(cursor),
+                        day: cursor.getDate(),
+                        earnings: earning,
+                        lostIncome,
+                        actualLabor: actual,
+                        workedSeconds,
+                        unpaidSeconds,
+                        paidOvertimeSeconds: summary.paidOvertimeSeconds || 0
+                    });
+                    totalEarnings += earning;
+                    totalLostIncome += lostIncome;
+                    totalWorkedSeconds += workedSeconds;
+                    totalUnpaidSeconds += unpaidSeconds;
+                    cursor.setDate(cursor.getDate() + 1);
+                }
+
+                const contractHourly = this.profile ? this.profile.monthlySalary / (Math.max(this.getMonthlyWorkdayCount(), 1) * this.profile.dailyWorkHours) : 0;
+                const totalWorkedHours = totalWorkedSeconds / 3600;
+
+                return {
+                    periodType,
+                    labels,
+                    earnings,
+                    lostIncomes,
+                    actualLabor,
+                    entries,
+                    totalEarnings,
+                    totalLostIncome,
+                    totalActualLabor: totalEarnings - totalLostIncome,
+                    totalWorkedSeconds,
+                    totalUnpaidSeconds,
+                    contractHourly,
+                    actualHourly: totalWorkedHours > 0 ? (totalEarnings - totalLostIncome) / totalWorkedHours : 0
+                };
+            },
+
+            handleReportPeriodTypeChange() {
+                const periodType = document.getElementById('reportPeriodType').value;
+                document.getElementById('reportWeekInput').style.display = periodType === 'week' ? 'block' : 'none';
+                document.getElementById('reportMonthInput').style.display = periodType === 'month' ? 'block' : 'none';
+                document.getElementById('reportPeriodValueLabel').textContent = periodType === 'week' ? i18n.t('stats.selectWeek') : i18n.t('stats.selectMonth');
+                this.renderCharts();
+            },
+
+            renderCharts() {
+                const reportData = this.getReportData();
+                this.updateReportSummary(reportData);
+                this.renderReportHeatmap(reportData);
+
+                const reportCtx = document.getElementById('reportChart');
+                if (!reportCtx) return;
+
+                if (window.reportChartInstance) {
+                    window.reportChartInstance.destroy();
+                }
+                window.reportChartInstance = new Chart(reportCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: reportData.labels,
+                        datasets: [
+                            {
+                                label: i18n.t('stats.income'),
+                                data: reportData.earnings,
+                                backgroundColor: '#667eea',
+                                borderRadius: 4
+                            },
+                            {
+                                label: i18n.t('stats.lostIncome'),
+                                data: reportData.lostIncomes,
+                                backgroundColor: '#dc3545',
+                                borderRadius: 4
+                            },
+                            {
+                                label: i18n.t('stats.actualLabor'),
+                                data: reportData.actualLabor,
+                                type: 'line',
+                                borderColor: '#28a745',
+                                backgroundColor: 'rgba(40, 167, 69, 0.12)',
+                                tension: 0.35,
+                                fill: false
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: true, position: 'bottom' } },
+                        scales: { y: { beginAtZero: true } }
+                    }
+                });
+            },
+
+            updateReportSummary(reportData) {
+                const title = document.getElementById('reportChartTitle');
+                if (title) {
+                    title.textContent = reportData.periodType === 'week' ? i18n.t('stats.week') : i18n.t('stats.month');
+                }
+                document.getElementById('summaryIncome').textContent = this.formatCurrency(reportData.totalEarnings);
+                document.getElementById('summaryLost').textContent = this.formatCurrency(reportData.totalLostIncome);
+                document.getElementById('summaryActual').textContent = this.formatCurrency(reportData.totalActualLabor);
+                document.getElementById('summaryContractHourly').textContent = this.formatCurrency(reportData.contractHourly);
+                document.getElementById('summaryActualHourly').textContent = this.formatCurrency(reportData.actualHourly);
+                document.getElementById('reportRecap').textContent = this.buildReportRecap(reportData);
+            },
+
+            buildReportRecap(reportData) {
+                if (reportData.totalWorkedSeconds <= 0) {
+                    return i18n.t('stats.noData');
+                }
+
+                const workedHours = (reportData.totalWorkedSeconds / 3600).toFixed(1);
+                const unpaidHours = (reportData.totalUnpaidSeconds / 3600).toFixed(1);
+                const lost = this.formatCurrency(reportData.totalLostIncome);
+                const actualHourly = this.formatCurrency(reportData.actualHourly);
+                const contractHourly = this.formatCurrency(reportData.contractHourly);
+
+                if (i18n.currentLanguage === 'zh') {
+                    return `这段时间你工作了 ${workedHours} 小时，其中 ${unpaidHours} 小时在为爱发电，应得未得 ${lost}。合同隐含时薪是 ${contractHourly}，实际时薪被摊到了 ${actualHourly}。`;
+                }
+                return `You worked ${workedHours} hours in this range, including ${unpaidHours} unpaid-vibes hours, with ${lost} in lost income. Contract hourly is ${contractHourly}; real hourly landed at ${actualHourly}.`;
+            },
+
+            renderReportHeatmap(reportData) {
+                const container = document.getElementById('reportHeatmap');
+                if (!container) return;
+                container.innerHTML = '';
+
+                reportData.entries.forEach(entry => {
+                    const cell = document.createElement('div');
+                    let level = 'empty';
+                    if (entry.workedSeconds > 0) level = 'normal';
+                    if (entry.paidOvertimeSeconds > 0) level = 'paid';
+                    if (entry.unpaidSeconds > 0) level = 'unpaid';
+                    if (entry.lostIncome >= 50 || entry.unpaidSeconds >= 3600) level = 'severe';
+                    cell.className = `heatmap-day ${level}`;
+                    cell.innerHTML = `<span class="heatmap-date">${entry.day}</span><span class="heatmap-money">${this.formatCurrency(entry.lostIncome)}</span>`;
+                    cell.title = `${entry.date.getMonth() + 1}/${entry.day} · ${i18n.t('stats.lostIncome')}: ${this.formatCurrency(entry.lostIncome)}`;
+                    container.appendChild(cell);
+                });
+            },
+
+            exportCSV() {
+                const all = Object.values(this.summaries).sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+                let csv = 'date,earnings,lost_income,actual_labor_salary,normal_seconds,paid_overtime_seconds,unpaid_overtime_seconds,total_worked_seconds\n';
+                all.forEach(item => {
+                    const actualLaborSalary = (item.earnings || 0) - (item.lostIncome || 0);
+                    const totalWorkedSeconds = (item.normalSeconds || 0) + (item.paidOvertimeSeconds || 0) + (item.unpaidOvertimeSeconds || 0);
+                    csv += `${item.dateKey},${item.earnings},${item.lostIncome},${actualLaborSalary},${item.normalSeconds},${item.paidOvertimeSeconds},${item.unpaidOvertimeSeconds},${totalWorkedSeconds}\n`;
+                });
+
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                const url = URL.createObjectURL(blob);
+                link.setAttribute('href', url);
+                link.setAttribute('download', 'wonangfei_report.csv');
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            },
+
+            updateSettingsUI() {
+                if (!this.profile) return;
+                document.getElementById('settingsSalary').value = this.profile.monthlySalary;
+                document.getElementById('settingsDailyHours').value = this.profile.dailyWorkHours;
+                document.getElementById('settingsWeekday').value = this.profile.weekdayOvertimeMultiplier;
+                document.getElementById('settingsWeekend').value = this.profile.weekendOvertimeMultiplier;
+                document.getElementById('settingsHoliday').value = this.profile.holidayOvertimeMultiplier;
+                const langSelect = document.getElementById('languageSelect');
+                if (langSelect) {
+                    langSelect.value = i18n.currentLanguage;
+                }
+            },
+
+            saveSettings() {
+                const salary = parseFloat(document.getElementById('settingsSalary').value);
+                const dailyHours = parseFloat(document.getElementById('settingsDailyHours').value);
+                const weekday = parseFloat(document.getElementById('settingsWeekday').value);
+                const weekend = parseFloat(document.getElementById('settingsWeekend').value);
+                const holiday = parseFloat(document.getElementById('settingsHoliday').value);
+                const language = document.getElementById('languageSelect')?.value;
+
+                if (salary > 0 && dailyHours > 0 && weekday > 0 && weekend > 0 && holiday > 0) {
+                    this.profile = { monthlySalary: salary, dailyWorkHours: dailyHours, weekdayOvertimeMultiplier: weekday, weekendOvertimeMultiplier: weekend, holidayOvertimeMultiplier: holiday };
+                    this.persistProfile();
+                    if (language) {
+                        i18n.setLanguage(language);
+                    }
+                    this.updatePageTitle();
+                    this.updateUILabels();
+                    this.updateAllUI();
+                    this.updateSettingsUI();
+                    const msg = document.getElementById('settingsMessage');
+                    msg.textContent = i18n.t('settings.saved');
+                    msg.style.display = 'block';
+                    setTimeout(() => msg.style.display = 'none', 2000);
+                } else {
+                    const msg = document.getElementById('settingsMessage');
+                    msg.textContent = i18n.t('error.invalidSettings');
+                    msg.style.display = 'block';
+                }
+            },
+
+            changeLanguage(language) {
+                if (!language || !i18n.setLanguage(language)) return;
+                this.updatePageTitle();
+                this.updateUILabels();
+                this.updateAllUI();
+                this.updateSettingsUI();
+                const msg = document.getElementById('languageMessage');
+                if (msg) {
+                    msg.textContent = i18n.t('settings.languageChanged');
+                    msg.style.display = 'block';
+                    setTimeout(() => msg.style.display = 'none', 2000);
+                }
+                if (document.getElementById('report')?.classList.contains('active')) {
+                    this.renderCharts();
+                }
+            },
+
+            refreshHolidays() {
+                const year = new Date().getFullYear();
+                this.warmupHolidaysForYear(year).then(() => {
+                    const msg = document.getElementById('holidayMessage');
+                    msg.style.display = 'block';
+                    setTimeout(() => msg.style.display = 'none', 2000);
+                });
+            },
+
+            updatePageTitle() {
+                document.querySelector('header').textContent = i18n.t('title');
+            },
+
+            updateUILabels() {
+                // Update tabs
+                const tabBtns = document.querySelectorAll('.tab-btn');
+                if (tabBtns[0]) tabBtns[0].textContent = i18n.t('tabs.realtime');
+                if (tabBtns[1]) tabBtns[1].textContent = i18n.t('tabs.stats');
+                if (tabBtns[2]) tabBtns[2].textContent = i18n.t('tabs.settings');
+
+                // Update stat cards labels - match by checking parent structure
+                const statCards = document.querySelectorAll('#dashboard .stat-card');
+                const statLabelMap = [
+                    i18n.t('dashboard.today'),
+                    i18n.t('dashboard.lostIncome'),
+                    i18n.t('dashboard.normalWork'),
+                    i18n.t('dashboard.unpaidWork')
+                ];
+                statCards.forEach((card, idx) => {
+                    const label = card.querySelector('.stat-label');
+                    if (label && statLabelMap[idx]) {
+                        label.textContent = statLabelMap[idx];
+                    }
+                });
+
+                // Update button labels
+                const workBtn = document.getElementById('workToggleBtn');
+                if (workBtn) {
+                    workBtn.textContent = this.isWorking ? i18n.t('dashboard.endWork') : i18n.t('dashboard.startWork');
+                }
+                
+                const overtimeBtn = document.getElementById('overtimeBtn');
+                if (overtimeBtn) {
+                    overtimeBtn.textContent = i18n.t('dashboard.tempOT');
+                }
+
+                const clearBtn = document.getElementById('clearOvertimeBtn');
+                if (clearBtn) {
+                    clearBtn.textContent = i18n.t('dashboard.clearOT');
+                }
+
+                // Update report tab
+                const reportTab = document.getElementById('report');
+                if (reportTab) {
+                    const reportTitle = document.getElementById('reportTitle');
+                    if (reportTitle) reportTitle.textContent = i18n.t('stats.title');
+
+                    const periodTypeLabel = document.getElementById('reportPeriodTypeLabel');
+                    if (periodTypeLabel) periodTypeLabel.textContent = i18n.t('stats.period');
+
+                    const periodType = document.getElementById('reportPeriodType')?.value || 'week';
+                    const periodValueLabel = document.getElementById('reportPeriodValueLabel');
+                    if (periodValueLabel) {
+                        periodValueLabel.textContent = periodType === 'week' ? i18n.t('stats.selectWeek') : i18n.t('stats.selectMonth');
+                    }
+
+                    const weekOption = document.querySelector('#reportPeriodType option[value="week"]');
+                    const monthOption = document.querySelector('#reportPeriodType option[value="month"]');
+                    if (weekOption) weekOption.textContent = i18n.t('stats.weekMode');
+                    if (monthOption) monthOption.textContent = i18n.t('stats.monthMode');
+
+                    const summaryIncomeLabel = document.getElementById('summaryIncomeLabel');
+                    const summaryLostLabel = document.getElementById('summaryLostLabel');
+                    const summaryActualLabel = document.getElementById('summaryActualLabel');
+                    const summaryContractHourlyLabel = document.getElementById('summaryContractHourlyLabel');
+                    const summaryActualHourlyLabel = document.getElementById('summaryActualHourlyLabel');
+                    if (summaryIncomeLabel) summaryIncomeLabel.textContent = i18n.t('stats.income');
+                    if (summaryLostLabel) summaryLostLabel.textContent = i18n.t('stats.lostIncome');
+                    if (summaryActualLabel) summaryActualLabel.textContent = i18n.t('stats.actualLabor');
+                    if (summaryContractHourlyLabel) summaryContractHourlyLabel.textContent = i18n.t('stats.contractHourly');
+                    if (summaryActualHourlyLabel) summaryActualHourlyLabel.textContent = i18n.t('stats.actualHourly');
+
+                    const reportRecapTitle = document.getElementById('reportRecapTitle');
+                    if (reportRecapTitle) reportRecapTitle.textContent = i18n.t('stats.recapTitle');
+
+                    const reportChartTitle = document.getElementById('reportChartTitle');
+                    if (reportChartTitle) reportChartTitle.textContent = periodType === 'week' ? i18n.t('stats.week') : i18n.t('stats.month');
+
+                    const reportHeatmapTitle = document.getElementById('reportHeatmapTitle');
+                    if (reportHeatmapTitle) reportHeatmapTitle.textContent = i18n.t('stats.heatmapTitle');
+                    
+                    const exportBtn = reportTab.querySelector('.export-btn');
+                    if (exportBtn) exportBtn.textContent = i18n.t('stats.export');
+                }
+
+                // Update settings section
+                const settingsTab = document.getElementById('settings');
+                if (settingsTab) {
+                    const sectionTitles = settingsTab.querySelectorAll('.section-title');
+                    const titleMapping = [
+                        i18n.t('settings.title'),
+                        i18n.t('settings.otRates'),
+                        i18n.t('settings.system'),
+                        i18n.t('settings.holidayData')
+                    ];
+                    sectionTitles.forEach((el, i) => {
+                        if (titleMapping[i]) el.textContent = titleMapping[i];
+                    });
+                    
+                    // Update all labels in settings
+                    const labels = settingsTab.querySelectorAll('label');
+                    const labelMap = {
+                        '月薪': i18n.t('settings.salary'),
+                        'Monthly Salary': i18n.t('settings.salary'),
+                        '每日标准工时': i18n.t('settings.dailyHours'),
+                        'Daily Work Hours': i18n.t('settings.dailyHours'),
+                        '工作日': i18n.t('settings.weekday'),
+                        'Weekday': i18n.t('settings.weekday'),
+                        '周末': i18n.t('settings.weekend'),
+                        'Weekend': i18n.t('settings.weekend'),
+                        '法定节假日': i18n.t('settings.legalHoliday'),
+                        'Legal Holiday': i18n.t('settings.legalHoliday'),
+                        'Holiday': i18n.t('settings.legalHoliday'),
+                        'Holiday Data': i18n.t('settings.legalHoliday'),
+                        '语言': i18n.t('settings.language'),
+                        'Language': i18n.t('settings.language')
+                    };
+                    labels.forEach(label => {
+                        const text = label.textContent.trim();
+                        if (labelMap[text]) {
+                            label.textContent = labelMap[text];
+                        }
+                    });
+                    
+                    // Update buttons
+                    const buttons = settingsTab.querySelectorAll('button');
+                    buttons.forEach(btn => {
+                        const text = btn.textContent.trim();
+                        if (text === '保存设置' || text === 'Save Settings') {
+                            btn.textContent = i18n.t('settings.save');
+                        } else if (text === '刷新本年节假日数据' || text === 'Refresh This Year Holidays') {
+                            btn.textContent = i18n.t('settings.refreshHoliday');
+                        }
+                    });
+                    
+                    // Update holiday status message
+                    const holidayStatus = settingsTab.querySelector('.holiday-status');
+                    if (holidayStatus) {
+                        holidayStatus.textContent = i18n.t('settings.holidayInfo');
+                    }
+                }
+
+                // Update modal
+                const modal = document.querySelector('.overtime-modal');
+                if (modal) {
+                    const modalTitle = modal.querySelector('.modal-title');
+                    if (modalTitle) modalTitle.textContent = i18n.t('modal.overtime');
+                    
+                    const modalText = modal.querySelector('[style*="font-size: 14px"]');
+                    if (modalText && !modalText.id) {
+                        modalText.textContent = i18n.t('modal.hasPay');
+                    }
+                    
+                    const toggleBtns = modal.querySelectorAll('.toggle-btn');
+                    if (toggleBtns[0]) toggleBtns[0].textContent = i18n.t('modal.yes');
+                    if (toggleBtns[1]) toggleBtns[1].textContent = i18n.t('modal.no');
+                    
+                    const label = modal.querySelector('#multiplierGroup label');
+                    if (label) label.textContent = i18n.t('modal.rate');
+                    
+                    const buttons = modal.querySelectorAll('.modal-buttons button');
+                    buttons.forEach(btn => {
+                        if (btn.classList.contains('confirm')) {
+                            btn.textContent = i18n.t('modal.confirm');
+                        } else if (btn.classList.contains('cancel')) {
+                            btn.textContent = i18n.t('modal.cancel');
+                        }
+                    });
+                }
+
+                // Update onboarding
+                const onboarding = document.getElementById('onboardingScreen');
+                if (onboarding && onboarding.style.display !== 'none') {
+                    const h2 = onboarding.querySelector('h2');
+                    if (h2) h2.textContent = i18n.t('onboarding.title');
+                    
+                    const labels = onboarding.querySelectorAll('label');
+                    if (labels[0]) labels[0].textContent = i18n.t('onboarding.salary');
+                    if (labels[1]) labels[1].textContent = i18n.t('onboarding.dailyHours');
+                    
+                    const btn = onboarding.querySelector('button');
+                    if (btn) btn.textContent = i18n.t('onboarding.start');
+                }
+            },
+
+            warmupHolidays() {
+                const now = new Date();
+                const year = now.getFullYear();
+                this.warmupHolidaysForYear(year);
+                this.warmupHolidaysForYear(year + 1);
+            },
+
+            warmupHolidaysForYear(year) {
+                return new Promise((resolve) => {
+                    if (this.holidays[year]) {
+                        resolve();
+                        return;
+                    }
+                    const url = `https://timor.tech/api/holiday/year/${year}`;
+                    fetch(url)
+                        .then(r => r.json())
+                        .then(data => {
+                            const legal = [];
+                            const makeup = [];
+                            for (const [date, detail] of Object.entries(data.holiday || {})) {
+                                if (detail.holiday) {
+                                    legal.push(date);
+                                } else {
+                                    makeup.push(date);
+                                }
+                            }
+                            this.holidays[year] = { legalHolidayDates: legal, makeupWorkdayDates: makeup };
+                            this.persistHolidays();
+                            resolve();
+                        })
+                        .catch(() => {
+                            if (!this.holidays[year]) {
+                                this.holidays[year] = { legalHolidayDates: [], makeupWorkdayDates: [] };
+                            }
+                            resolve();
+                        });
+                });
+            },
+
+            persistProfile() {
+                localStorage.setItem('wonangfei_profile', JSON.stringify(this.profile));
+            },
+
+            loadProfile() {
+                const data = localStorage.getItem('wonangfei_profile');
+                if (data) {
+                    this.profile = JSON.parse(data);
+                }
+            },
+
+            persistSummaries() {
+                localStorage.setItem('wonangfei_summaries', JSON.stringify(this.summaries));
+            },
+
+            loadSummaries() {
+                const data = localStorage.getItem('wonangfei_summaries');
+                if (data) {
+                    this.summaries = JSON.parse(data);
+                }
+                const today = this.summaries[this.currentDayKey];
+                if (today) {
+                    this.todayEarnings = today.earnings || 0;
+                    this.todayLostIncome = today.lostIncome || 0;
+                    this.todayNormalSeconds = today.normalSeconds || 0;
+                    this.todayPaidOvertimeSeconds = today.paidOvertimeSeconds || 0;
+                    this.todayUnpaidOvertimeSeconds = today.unpaidOvertimeSeconds || 0;
+                    this.workedSecondsToday = this.todayNormalSeconds + this.todayPaidOvertimeSeconds + this.todayUnpaidOvertimeSeconds;
+                }
+            },
+
+            persistCurrentSummary() {
+                this.summaries[this.currentDayKey] = {
+                    dateKey: this.currentDayKey,
+                    earnings: this.todayEarnings,
+                    lostIncome: this.todayLostIncome,
+                    normalSeconds: this.todayNormalSeconds,
+                    paidOvertimeSeconds: this.todayPaidOvertimeSeconds,
+                    unpaidOvertimeSeconds: this.todayUnpaidOvertimeSeconds
+                };
+                this.persistSummaries();
+            },
+
+            persistHolidays() {
+                localStorage.setItem('wonangfei_holidays', JSON.stringify(this.holidays));
+            },
+
+            loadHolidays() {
+                const data = localStorage.getItem('wonangfei_holidays');
+                if (data) {
+                    this.holidays = JSON.parse(data);
+                }
+            }
+        };
+
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            app.init();
+        });
+    </script>
+</body>
+</html>
